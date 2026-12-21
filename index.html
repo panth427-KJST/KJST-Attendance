@@ -173,6 +173,36 @@
   .chip.today{background:#DC2626;border-color:#DC2626;color:#fff}
   .chip.cur{box-shadow:0 0 0 2px #1E3A8A}
   .chip.more{border-style:dashed;cursor:default}
+  /* แจ้งเตือนเวลาเรียนต่ำกว่าเกณฑ์ · เหลือง < 80 · ส้ม < 70 · แดง < 60 */
+  .low{margin-top:8px;border-radius:10px;padding:8px 10px;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    border:1px solid;cursor:pointer;font-weight:700}
+  .low.y{background:#FEF9C3;border-color:#EAB308;color:#713F12}
+  .low.o{background:#FFEDD5;border-color:#F97316;color:#7C2D12}
+  .low.r{background:#FEE2E2;border-color:#DC2626;color:#7F1D1D}
+  .low .lc{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+  .lp{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap;border:1px solid}
+  .lp.y{background:#FEF08A;border-color:#CA8A04;color:#713F12}
+  .lp.o{background:#FED7AA;border-color:#EA580C;color:#7C2D12}
+  .lp.r{background:#DC2626;border-color:#DC2626;color:#fff}
+  .name .lp{margin-left:6px;vertical-align:1px}
+  .stu.ly{box-shadow:inset 4px 0 0 #EAB308}
+  .stu.lo{box-shadow:inset 4px 0 0 #F97316}
+  .stu.lr{box-shadow:inset 4px 0 0 #DC2626}
+  .as .panel.lowp{max-height:88vh;max-height:88dvh;overflow:auto;max-width:640px}
+  .lowp .lsum{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+  .lowp .lsum .lp{font-size:13px;padding:3px 10px}
+  .lowp .lnote{font-size:12.5px;color:var(--muted);margin:4px 0 10px;line-height:1.5}
+  .lowp details{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+  .lowp summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;cursor:pointer;font-weight:700;background:var(--chip);list-style:none}
+  .lowp summary::-webkit-details-marker{display:none}
+  .lowp summary small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+  .lowp .lrows{list-style:none;margin:0;padding:4px 0;display:block}
+  .lowp .lrows li{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:14px;border-top:1px solid var(--line)}
+  .lowp .lrows li:first-child{border-top:0}
+  .lowp .lrows .no{min-width:22px}
+  .lowp .lrows .nm{flex:1;min-width:0}
+  .lowp .lgo{font:inherit;font-size:12.5px;font-weight:600;background:none;border:0;color:var(--brand);text-decoration:underline;cursor:pointer;padding:6px 12px 8px}
+  .lowp .lnone{padding:8px 12px;font-size:13.5px;color:#065F46}
   .ver{text-align:center;font-size:11px;color:var(--muted);margin-top:6px}
   .empty,.loading{text-align:center;color:var(--muted);padding:40px 0}
   .toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);background:#222;color:#fff;
@@ -286,6 +316,7 @@
     <select id="date" data-ta aria-label="วันที่" disabled></select>
   </div>
   <div class="pend" id="pend" hidden></div>
+  <div class="low" id="low" role="button" tabindex="0" hidden></div>
   <div class="hairbar" id="hairBar" hidden></div>
 </header>
 
@@ -323,6 +354,16 @@
 </div>
 
 <!-- แผงเลือกรายการผิดระเบียบ -->
+<div class="as" id="lowDlg" role="dialog" aria-modal="true" aria-labelledby="lowTitle">
+  <div class="panel lowp">
+    <h3 id="lowTitle" data-t>นักเรียนเวลาเรียนต่ำกว่าเกณฑ์</h3>
+    <div id="lowBody"></div>
+    <div class="stack" style="margin-top:10px">
+      <button class="btn primary" id="lowOk" type="button" data-t>รับทราบ</button>
+    </div>
+  </div>
+</div>
+
 <div class="as dp" id="dp" role="dialog" aria-modal="true" aria-labelledby="dpTitle">
   <div class="panel">
     <h3 id="dpTitle">ผิดระเบียบ</h3>
@@ -386,7 +427,8 @@ const CONFIG = {
   CLIENT_ID: '387152732131-gfk59erhm4uivcmi026n6qdnnr48uufd.apps.googleusercontent.com',
   API_URL:   'https://script.google.com/macros/s/AKfycbzAjHJ9dCA54T-S9XGVawR-VItftDt8OSifm4jlB_KwZx_skEL3d-1BkhKFYyVcVsysKA/exec'
 };
-const PAGE_VERSION = '3.2.0 (24 พ.ย. 69)';
+const PAGE_VERSION = '3.3.0 (21 ธ.ค. 69)';
+const LOW_SEEN_KEY = 'kjst_att_low_seen';
 const PEND_HIDE_KEY = 'kjst_att_pend_hide';
 const SCHOOL_DOMAIN = 'kjst.ac.th';
 const LAST_EMAIL_KEY = 'kjst_att_last_email';
@@ -560,7 +602,21 @@ const EN = {
     'Tap <b>Switch account</b> and choose the Google account that has access. This device will remember it.',
   'บัญชีนี้ยังไม่มีสิทธิ์บันทึกห้องใดเลย หากคุณเป็นครูที่ปรึกษา อาจเลือกบัญชีผิด กรุณาเปลี่ยนเป็นบัญชีที่ได้รับสิทธิ์':
     'This account cannot record any class. If you are an advisor, you may have chosen the wrong account — please switch to the one with access.',
-  'บันทึกได้ {n} ห้อง: {c}': 'Can record {n} class(es): {c}'
+  'บันทึกได้ {n} ห้อง: {c}': 'Can record {n} class(es): {c}',
+  // เวลาเรียนต่ำกว่าเกณฑ์
+  'นักเรียนเวลาเรียนต่ำกว่าเกณฑ์': 'Students below the attendance threshold',
+  'รับทราบ': 'Got it',
+  '📉 เวลาเรียนต่ำกว่า 80%: {n} คน': '📉 Attendance below 80%: {n} students',
+  '📉 เวลาเรียนต่ำกว่า 80%: {n} คน · {r} ห้อง': '📉 Attendance below 80%: {n} students · {r} classes',
+  'ต่ำกว่า 80%': 'Below 80%', 'ต่ำกว่า 70%': 'Below 70%', 'ต่ำกว่า 60%': 'Below 60%',
+  'ครูที่ปรึกษา': 'Advisor', 'หัวหน้าระดับ': 'Grade head', 'สรุปทั้งโรงเรียน': 'School overview',
+  'ข้อมูล ณ {t} น. · นักเรียนที่มีเวลาเรียนไม่ถึงร้อยละ 80 ไม่มีสิทธิ์สอบ (มส.) ขอให้ติดตามนักเรียนและแจ้งผู้ปกครอง':
+    'As of {t} · Students below 80% attendance are not eligible for final exams. Please follow up and inform their parents.',
+  '{n} คน จาก {t}': '{n} of {t}',
+  '✓ ไม่มีนักเรียนเวลาเรียนต่ำกว่า 80%': '✓ No students below 80%',
+  'เปิดเช็กชื่อห้องนี้ →': 'Open this class →',
+  '✓ นักเรียนในห้องที่ดูแลมีเวลาเรียนตั้งแต่ 80% ขึ้นไปทุกคน': '✓ All students in your classes are at 80% attendance or above',
+  'เวลาเรียน {p}%': 'Attendance {p}%'
 };
 
 /** แปลข้อความ: ใช้ข้อความภาษาไทยเป็นกุญแจ · {x} = ค่าที่แทนลงไป */
@@ -674,6 +730,7 @@ function setLang(l){
   renderVersion();
   if (S.init.dates.length) renderDates(S.date || $('date').value);
   PEND.render();
+  LOW.render();
   if (S.students && S.students.length && S.cls === $('cls').value){
     const dirty = S.dirty;
     renderAll(S.recorded);
@@ -723,6 +780,7 @@ function enterApp(){
   $('cls').disabled = $('date').disabled = false;
   PEND.render();
   load();
+  LOW.fetch();
 }
 
 /** เวอร์ชัน "3.1.0 (23 พ.ย. 69)" → English "3.1.0 (23 Nov 2026)" */
@@ -814,8 +872,10 @@ function renderBanner(recorded){
 
 function rowHtml(s, i){
   const k = S.init.statuses.indexOf(s.status);
-  return '<li class="stu' + (k < 0 && S.canEdit ? ' blank' : '') + '" id="r' + i + '">' +
-    '<div class="who"><span class="nm"><span class="no">' + esc(s.no) + '</span><span class="name"' + (LANG === 'en' && s.nameEn ? ' title="' + esc(s.name) + '"' : '') + '>' + esc(sName(s)) + '</span></span>' +
+  const lw = LOW.of(S.cls, s), lv = lw ? LOW.lv(lw.pct) : '';
+  return '<li class="stu' + (k < 0 && S.canEdit ? ' blank' : '') + (lv ? ' l' + lv : '') + '" id="r' + i + '">' +
+    '<div class="who"><span class="nm"><span class="no">' + esc(s.no) + '</span><span class="name"' + (LANG === 'en' && s.nameEn ? ' title="' + esc(s.name) + '"' : '') + '>' + esc(sName(s)) +
+    (lw ? '<span class="lp ' + lv + '" title="' + esc(T('เวลาเรียน {p}%', { p: lw.pct })) + '">' + esc(LOW.fmt(lw.pct)) + '%</span>' : '') + '</span></span>' +
     CD.dressBtn(s, i) + '</div>' +
     '<div class="seg">' + SHORT.map((t, j) =>
       '<button data-i="' + i + '" data-k="' + j + '" class="' + (j === k ? 'on' : '') + '"' +
@@ -1354,6 +1414,116 @@ const PEND = {
       T(hid ? 'แสดง' : 'ซ่อน') + '</button></div>' + (hid ? '' : '<div class="chips">' + chips + '</div>');
     $('pendTog').onclick = PEND.toggle;
     box.querySelectorAll('.chip[data-c]').forEach(b => b.onclick = () => PEND.jump(b.dataset.c, b.dataset.d));
+  }
+};
+
+/* ---------- แจ้งเตือนเวลาเรียนต่ำกว่าเกณฑ์ (ครูที่ปรึกษา / หัวหน้าระดับ) ----------
+ *  ข้อมูลจาก API action 'lowAtt' (apps-script/LowAttendance.gs) · เซิร์ฟเวอร์เก่าที่ยังไม่มีคำสั่งนี้ → ซ่อนเงียบ ๆ
+ *  เปิดหน้าต่างรายชื่อให้อัตโนมัติวันละครั้ง (ครั้งแรกที่เข้าระบบของวัน) จนกว่าจะกด "รับทราบ" */
+const LOW = {
+  d: null, idx: {},
+  lv(p){ return p < 60 ? 'r' : p < 70 ? 'o' : 'y'; },
+  fmt(p){ return (Math.round(p * 10) / 10).toString(); },
+  of(cls, s){
+    if (!LOW.d || !s) return null;
+    return LOW.idx[cls + '|id|' + String(s.id || '').trim()] || LOW.idx[cls + '|nm|' + String(s.name || '').replace(/\s+/g, ' ').trim()] || null;
+  },
+  count(list){
+    const c = { y: 0, o: 0, r: 0 };
+    list.forEach(s => c[LOW.lv(s.pct)]++);
+    return c;
+  },
+  pills(c){
+    return (c.r ? '<span class="lp r">' + T('ต่ำกว่า 60%') + ' ' + c.r + '</span>' : '') +
+      (c.o ? '<span class="lp o">' + T('ต่ำกว่า 70%') + ' ' + c.o + '</span>' : '') +
+      (c.y ? '<span class="lp y">' + T('ต่ำกว่า 80%') + ' ' + c.y + '</span>' : '');
+  },
+  mini(c){
+    return (c.r ? '<span class="lp r">🔴 ' + c.r + '</span>' : '') + (c.o ? '<span class="lp o">🟠 ' + c.o + '</span>' : '') +
+      (c.y ? '<span class="lp y">🟡 ' + c.y + '</span>' : '');
+  },
+  all(){ return LOW.d ? [].concat.apply([], LOW.d.classes.map(c => c.students)) : []; },
+  seenKey(){ return S.init.today + '|' + S.init.email; },
+  async fetch(){
+    const email = S.init && S.init.email;
+    LOW.d = null; LOW.idx = {}; LOW.render();
+    try{
+      const d = await api('lowAtt');
+      if (!S.init || S.init.email !== email || !d || !Array.isArray(d.classes)) return;
+      LOW.d = d; LOW.idx = {};
+      d.classes.forEach(c => c.students.forEach(s => {
+        if (s.id) LOW.idx[c.cls + '|id|' + s.id] = s;
+        LOW.idx[c.cls + '|nm|' + s.name.replace(/\s+/g, ' ').trim()] = s;
+      }));
+    }catch(e){ LOW.d = null; }
+    LOW.render();
+    LOW.decorate();
+    if (LOW.all().length && ls.get(LOW_SEEN_KEY) !== LOW.seenKey()) LOW.open();
+  },
+  /** แถบในส่วนหัว: จำนวนรวม + แยกสี · แตะเพื่อดูรายชื่อ */
+  render(){
+    const box = $('low');
+    if (!LOW.d || !LOW.d.classes.length){ box.hidden = true; return; }
+    const all = LOW.all(), c = LOW.count(all);
+    box.hidden = false;
+    if (!all.length){
+      box.className = 'pend ok'; box.style.cursor = 'pointer';
+      box.textContent = T('✓ นักเรียนในห้องที่ดูแลมีเวลาเรียนตั้งแต่ 80% ขึ้นไปทุกคน');
+    } else {
+      const rooms = LOW.d.classes.filter(x => x.students.length).length;
+      box.className = 'low ' + (c.r ? 'r' : c.o ? 'o' : 'y'); box.style.cursor = '';
+      box.innerHTML = '<span>' + esc(rooms > 1 ? T('📉 เวลาเรียนต่ำกว่า 80%: {n} คน · {r} ห้อง', { n: all.length, r: rooms })
+        : T('📉 เวลาเรียนต่ำกว่า 80%: {n} คน', { n: all.length })) + '</span><span class="lc">' + LOW.mini(c) + '</span>';
+    }
+    box.onclick = LOW.open;
+    box.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); LOW.open(); } };
+  },
+  /** ป้ายเปอร์เซ็นต์ในรายชื่อห้องที่เปิดอยู่ (กรณีข้อมูลมาถึงหลังรายชื่อ) */
+  decorate(){
+    if (!S.students || !S.students.length || S.cls !== $('cls').value) return;
+    S.students.forEach((s, i) => {
+      const li = $('r' + i); if (!li) return;
+      const lw = LOW.of(S.cls, s), nm = li.querySelector('.name');
+      li.classList.remove('ly', 'lo', 'lr');
+      if (nm){ const old = nm.querySelector('.lp'); if (old) old.remove(); }
+      if (!lw || !nm) return;
+      const lv = LOW.lv(lw.pct);
+      li.classList.add('l' + lv);
+      nm.insertAdjacentHTML('beforeend', '<span class="lp ' + lv + '" title="' + esc(T('เวลาเรียน {p}%', { p: lw.pct })) + '">' + esc(LOW.fmt(lw.pct)) + '%</span>');
+    });
+  },
+  open(){
+    if (!LOW.d) return;
+    const d = LOW.d, all = LOW.all();
+    const many = d.classes.length > 2;
+    let h = '<div class="lsum">' + LOW.pills(LOW.count(all)) + '</div>' +
+      '<p class="lnote">' + esc(T('ข้อมูล ณ {t} น. · นักเรียนที่มีเวลาเรียนไม่ถึงร้อยละ 80 ไม่มีสิทธิ์สอบ (มส.) ขอให้ติดตามนักเรียนและแจ้งผู้ปกครอง',
+        { t: thaiDate(d.at.slice(0, 10)) + ' ' + d.at.slice(11, 16) })) + '</p>';
+    h += d.classes.map(c => {
+      const n = c.students.length, cc = LOW.count(c.students);
+      const openIt = n && (!many || c.role === 'ครูที่ปรึกษา');
+      return '<details' + (openIt ? ' open' : '') + '><summary><span>' + esc(dCls(c.cls)) + '<small>' + esc(T(c.role)) + '</small></span>' +
+        '<span class="lc">' + (n ? LOW.mini(cc) : '<span class="lp" style="border-color:#10B981;color:#065F46">✓</span>') + '</span></summary>' +
+        (n ? '<ul class="lrows">' + c.students.map(s =>
+          '<li><span class="no">' + esc(s.no) + '</span><span class="nm">' + esc(s.name) + '</span><span class="lp ' + LOW.lv(s.pct) + '">' + esc(LOW.fmt(s.pct)) + '%</span></li>').join('') + '</ul>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center"><span class="lnote" style="margin:0 12px">' + esc(T('{n} คน จาก {t}', { n: n, t: c.total })) + '</span>' +
+          (S.init.classes.includes(c.cls) ? '<button type="button" class="lgo" data-c="' + esc(c.cls) + '">' + T('เปิดเช็กชื่อห้องนี้ →') + '</button>' : '') + '</div>'
+          : '<div class="lnone">' + T('✓ ไม่มีนักเรียนเวลาเรียนต่ำกว่า 80%') + '</div>') + '</details>';
+    }).join('');
+    $('lowBody').innerHTML = h;
+    $('lowBody').querySelectorAll('.lgo').forEach(b => b.onclick = () => {
+      LOW.close();
+      if (b.dataset.c === S.cls) return;
+      if (S.busy || (S.dirty && S.canEdit && !confirm(T('ยังไม่ได้บันทึกการเปลี่ยนแปลง ต้องการออกจากหน้านี้หรือไม่?')))) return;
+      $('cls').value = b.dataset.c; load();
+    });
+    $('lowOk').onclick = LOW.close;
+    $('lowDlg').onclick = e => { if (e.target === $('lowDlg')) LOW.close(); };
+    $('lowDlg').classList.add('show');
+  },
+  close(){
+    $('lowDlg').classList.remove('show');
+    if (S.init) ls.set(LOW_SEEN_KEY, LOW.seenKey());
   }
 };
 
