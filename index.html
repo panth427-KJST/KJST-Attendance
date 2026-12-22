@@ -119,6 +119,29 @@
   .hairbar .pb{height:7px;border-radius:4px;background:rgba(30,58,138,.18);overflow:hidden}
   .hairbar .pb i{display:block;height:100%;background:#059669}
   .hairbar small{font-size:12.5px;font-weight:600}
+  /* เวลาเรียนต่ำกว่าเกณฑ์ */
+  .low{margin-top:8px;width:100%;border-radius:10px;padding:8px 10px;background:#FDE8E8;color:#7F1D1D;border:1.5px solid #F87171;
+    display:flex;justify-content:space-between;align-items:center;gap:8px;font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer}
+  .low .lvs,.lroom .lvs{display:flex;gap:4px;flex:none}
+  .lv{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid transparent}
+  .lv.r{background:#DC2626;color:#fff;border-color:#DC2626} .lv.o{background:#FED7AA;color:#9A3412;border-color:#F97316}
+  .lv.y{background:#FEF08A;color:#713F12;border-color:#EAB308} .lv.ok{background:#DDF5EC;color:#065F46;border-color:#10B981}
+  .stu.lr{border-left:4px solid #DC2626} .stu.lo{border-left:4px solid #F97316} .stu.ly{border-left:4px solid #EAB308}
+  .lowp .panel{max-height:88dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  #lowBody{display:flex;flex-direction:column;gap:10px}
+  .lowp .legend{display:flex;flex-wrap:wrap;gap:6px}
+  .lowp .legend .lv{font-size:13px;padding:2px 10px}
+  .lowp .lnote{font-size:13px;color:var(--muted);margin:0;line-height:1.5}
+  .lroom{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .lroom .lh{width:100%;font:inherit;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;
+    background:var(--chip);border:0;color:var(--ink);cursor:pointer;text-align:left}
+  .lroom .lh b{font-size:15.5px} .lroom .lh small{color:var(--muted);font-size:12.5px;margin-left:6px}
+  .lroom ul{list-style:none;margin:0;padding:4px 12px}
+  .lroom li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+  .lroom li:last-child{border-bottom:0}
+  .lroom li .no{color:var(--muted);min-width:22px;display:inline-block;text-align:right;margin-right:8px}
+  .lroom .lf{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 10px;font-size:13px;color:var(--muted)}
+  .lroom .lf button{font:inherit;font-size:13px;font-weight:700;color:var(--brand);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0}
   /* เสนอตัดคะแนน */
   .prop{margin-top:8px;border:1.5px solid #DC2626;background:#FEF2F2;color:#7F1D1D;border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
   .prop b{display:block;font-size:13.5px}
@@ -286,6 +309,7 @@
     <select id="date" data-ta aria-label="วันที่" disabled></select>
   </div>
   <div class="pend" id="pend" hidden></div>
+  <button class="low" id="lowBar" type="button" hidden></button>
   <div class="hairbar" id="hairBar" hidden></div>
 </header>
 
@@ -319,6 +343,15 @@
       <button class="btn ghost" id="asClose" type="button">ใช้บัญชีนี้ต่อ</button>
     </div>
     <p class="tip" data-t>กด <b>เปลี่ยนบัญชี</b> แล้วเลือกบัญชี Google ที่ได้รับสิทธิ์จากรายการ ระบบจะจำบัญชีใหม่ไว้ในเครื่องนี้</p>
+  </div>
+</div>
+
+<!-- นักเรียนเวลาเรียนต่ำกว่าเกณฑ์ -->
+<div class="as lowp" id="lowSheet" role="dialog" aria-modal="true" aria-labelledby="lowTitle">
+  <div class="panel">
+    <h3 id="lowTitle" data-t>นักเรียนเวลาเรียนต่ำกว่าเกณฑ์</h3>
+    <div id="lowBody"></div>
+    <button class="btn primary" id="lowOk" type="button" style="background:var(--brand);color:var(--brand-ink);padding:12px" data-t>รับทราบ</button>
   </div>
 </div>
 
@@ -386,7 +419,7 @@ const CONFIG = {
   CLIENT_ID: '387152732131-gfk59erhm4uivcmi026n6qdnnr48uufd.apps.googleusercontent.com',
   API_URL:   'https://script.google.com/macros/s/AKfycbzAjHJ9dCA54T-S9XGVawR-VItftDt8OSifm4jlB_KwZx_skEL3d-1BkhKFYyVcVsysKA/exec'
 };
-const PAGE_VERSION = '3.2.0 (24 พ.ย. 69)';
+const PAGE_VERSION = '3.4.0 (21 ธ.ค. 69)';
 const PEND_HIDE_KEY = 'kjst_att_pend_hide';
 const SCHOOL_DOMAIN = 'kjst.ac.th';
 const LAST_EMAIL_KEY = 'kjst_att_last_email';
@@ -560,7 +593,16 @@ const EN = {
     'Tap <b>Switch account</b> and choose the Google account that has access. This device will remember it.',
   'บัญชีนี้ยังไม่มีสิทธิ์บันทึกห้องใดเลย หากคุณเป็นครูที่ปรึกษา อาจเลือกบัญชีผิด กรุณาเปลี่ยนเป็นบัญชีที่ได้รับสิทธิ์':
     'This account cannot record any class. If you are an advisor, you may have chosen the wrong account — please switch to the one with access.',
-  'บันทึกได้ {n} ห้อง: {c}': 'Can record {n} class(es): {c}'
+  'บันทึกได้ {n} ห้อง: {c}': 'Can record {n} class(es): {c}',
+  // เวลาเรียนต่ำกว่าเกณฑ์
+  'นักเรียนเวลาเรียนต่ำกว่าเกณฑ์': 'Students below the attendance requirement',
+  'รับทราบ': 'Got it', 'เวลาเรียน': 'Attendance',
+  'ต่ำกว่า 60%': 'Below 60%', 'ต่ำกว่า 70%': 'Below 70%', 'ต่ำกว่า 80%': 'Below 80%',
+  '📉 เวลาเรียนต่ำกว่า 80%: {n} คน · {r} ห้อง': '📉 Attendance below 80%: {n} student(s) · {r} class(es)',
+  'ข้อมูล ณ {d} {t} น. · นักเรียนที่มีเวลาเรียนไม่ถึงร้อยละ 80 ไม่มีสิทธิ์สอบ (มส.) ขอให้ติดตามนักเรียนและแจ้งผู้ปกครอง':
+    'As of {d} {t} · Students below 80% attendance are not eligible for final exams (มส.). Please follow up with them and inform their parents.',
+  'ครูที่ปรึกษา': 'Advisor', 'หัวหน้าระดับ': 'Grade head',
+  '{k} คน จาก {n}': '{k} of {n} students', 'เปิดเช็กชื่อห้องนี้ →': 'Open this class →'
 };
 
 /** แปลข้อความ: ใช้ข้อความภาษาไทยเป็นกุญแจ · {x} = ค่าที่แทนลงไป */
@@ -674,6 +716,8 @@ function setLang(l){
   renderVersion();
   if (S.init.dates.length) renderDates(S.date || $('date').value);
   PEND.render();
+  LOW.render();
+  if ($('lowSheet').classList.contains('show')) LOW.open();
   if (S.students && S.students.length && S.cls === $('cls').value){
     const dirty = S.dirty;
     renderAll(S.recorded);
@@ -722,7 +766,9 @@ function enterApp(){
   S.wantDate = null;
   $('cls').disabled = $('date').disabled = false;
   PEND.render();
+  LOW.render();
   load();
+  LOW.auto();
 }
 
 /** เวอร์ชัน "3.1.0 (23 พ.ย. 69)" → English "3.1.0 (23 Nov 2026)" */
@@ -814,8 +860,10 @@ function renderBanner(recorded){
 
 function rowHtml(s, i){
   const k = S.init.statuses.indexOf(s.status);
-  return '<li class="stu' + (k < 0 && S.canEdit ? ' blank' : '') + '" id="r' + i + '">' +
-    '<div class="who"><span class="nm"><span class="no">' + esc(s.no) + '</span><span class="name"' + (LANG === 'en' && s.nameEn ? ' title="' + esc(s.name) + '"' : '') + '>' + esc(sName(s)) + '</span></span>' +
+  const lv = s.pct != null ? LOW.level(s.pct) : '';
+  return '<li class="stu' + (k < 0 && S.canEdit ? ' blank' : '') + (lv ? ' l' + lv : '') + '" id="r' + i + '">' +
+    '<div class="who"><span class="nm"><span class="no">' + esc(s.no) + '</span><span class="name"' + (LANG === 'en' && s.nameEn ? ' title="' + esc(s.name) + '"' : '') + '>' + esc(sName(s)) + '</span>' +
+    (lv ? '<span class="lv ' + lv + '" title="' + esc(T('เวลาเรียน')) + '">' + LOW.fmt(s.pct) + '</span>' : '') + '</span>' +
     CD.dressBtn(s, i) + '</div>' +
     '<div class="seg">' + SHORT.map((t, j) =>
       '<button data-i="' + i + '" data-k="' + j + '" class="' + (j === k ? 'on' : '') + '"' +
@@ -1356,6 +1404,86 @@ const PEND = {
     box.querySelectorAll('.chip[data-c]').forEach(b => b.onclick = () => PEND.jump(b.dataset.c, b.dataset.d));
   }
 };
+
+/* ---------- นักเรียนเวลาเรียนต่ำกว่าเกณฑ์ ---------- */
+const LOW_SEEN_KEY = 'kjst_att_low_seen';
+const LOW = {
+  open_: {},
+  level(p){ return p < 60 ? 'r' : p < 70 ? 'o' : 'y'; },
+  fmt(p){ return (Math.round(p * 10) / 10).toFixed(1).replace(/\.0$/, '') + '%'; },
+  data(){ const L = S.init && S.init.lowAtt; return L && L.rooms && L.rooms.length ? L : null; },
+  counts(list){
+    const c = { r: 0, o: 0, y: 0 };
+    list.forEach(s => c[LOW.level(s.pct)]++);
+    return c;
+  },
+  chips(c, long){
+    const lab = { r: T('ต่ำกว่า 60%'), o: T('ต่ำกว่า 70%'), y: T('ต่ำกว่า 80%') };
+    const ico = { r: '🔴', o: '🟠', y: '🟡' };
+    return ['r', 'o', 'y'].filter(k => c[k]).map(k =>
+      '<span class="lv ' + k + '">' + (long ? lab[k] + ' ' : ico[k] + ' ') + c[k] + '</span>').join('');
+  },
+  render(){
+    const L = LOW.data(), bar = $('lowBar');
+    if (!L){ bar.hidden = true; return; }
+    const all = [].concat.apply([], L.rooms.map(r => r.list));
+    const rooms = L.rooms.filter(r => r.list.length).length;
+    if (!all.length){ bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.innerHTML = '<span>' + esc(T('📉 เวลาเรียนต่ำกว่า 80%: {n} คน · {r} ห้อง', { n: all.length, r: rooms })) + '</span>' +
+      '<span class="lvs">' + LOW.chips(LOW.counts(all), false) + '</span>';
+  },
+  open(){
+    const L = LOW.data();
+    if (!L) return;
+    const all = [].concat.apply([], L.rooms.map(r => r.list));
+    const [d, t] = String(L.asOf || '').split(' ');
+    const role = { advisor: T('ครูที่ปรึกษา'), head: T('หัวหน้าระดับ') };
+    const firstLow = L.rooms.findIndex(r => r.list.length);
+    let h = '<div class="legend">' + LOW.chips(LOW.counts(all), true) + '</div>' +
+      '<p class="lnote">' + esc(T('ข้อมูล ณ {d} {t} น. · นักเรียนที่มีเวลาเรียนไม่ถึงร้อยละ 80 ไม่มีสิทธิ์สอบ (มส.) ขอให้ติดตามนักเรียนและแจ้งผู้ปกครอง',
+        { d: d ? thaiDate(d) : '', t: t || '' })) + '</p>';
+    h += L.rooms.map((r, k) => {
+      const c = LOW.counts(r.list), open = r.list.length && (LOW.open_[r.room] != null ? LOW.open_[r.room] : k === firstLow);
+      return '<div class="lroom"><button type="button" class="lh" data-r="' + esc(r.room) + '"><span><b>' + esc(dCls(r.room)) + '</b>' +
+        (role[r.role] ? '<small>' + esc(role[r.role]) + '</small>' : '') + '</span><span class="lvs">' +
+        (r.list.length ? LOW.chips(c, false) : '<span class="lv ok">✓</span>') + '</span></button>' +
+        (open ? '<ul>' + r.list.map(s => '<li><span><span class="no">' + esc(s.no) + '</span>' + esc(sName(s)) + '</span>' +
+          '<span class="lv ' + LOW.level(s.pct) + '">' + LOW.fmt(s.pct) + '</span></li>').join('') + '</ul>' +
+          '<div class="lf"><span>' + esc(T('{k} คน จาก {n}', { k: r.list.length, n: r.n })) + '</span>' +
+          '<button type="button" data-go="' + esc(r.room) + '">' + T('เปิดเช็กชื่อห้องนี้ →') + '</button></div>' : '') + '</div>';
+    }).join('');
+    $('lowBody').innerHTML = h;
+    $('lowBody').querySelectorAll('.lh').forEach(b => b.onclick = () => {
+      const r = b.dataset.r, room = L.rooms.find(x => x.room === r);
+      if (!room.list.length) return;
+      const isOpen = !!b.nextElementSibling;
+      LOW.open_[r] = !isOpen;
+      LOW.open();
+    });
+    $('lowBody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
+      LOW.close();
+      const room = b.dataset.go;
+      if (room !== S.cls) PEND.jump(room, S.init.dates[0]);
+    });
+    $('lowSheet').classList.add('show');
+  },
+  close(){
+    $('lowSheet').classList.remove('show');
+    ls.set(LOW_SEEN_KEY, S.init.today);
+  },
+  /** เปิดให้เองครั้งแรกของวัน (ตอนเช้า) */
+  auto(){
+    const L = LOW.data();
+    if (!L || !L.rooms.some(r => r.list.length)) return;
+    if (ls.get(LOW_SEEN_KEY) === S.init.today) return;
+    if ($('as').classList.contains('show')) return;
+    LOW.open();
+  }
+};
+$('lowBar').onclick = LOW.open;
+$('lowOk').onclick = LOW.close;
+$('lowSheet').onclick = e => { if (e.target === $('lowSheet')) LOW.close(); };
 
 /* ---------- บัญชีผู้ใช้ ---------- */
 const ACCT = {
