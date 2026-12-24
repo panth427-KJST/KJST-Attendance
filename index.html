@@ -419,7 +419,7 @@ const CONFIG = {
   CLIENT_ID: '387152732131-gfk59erhm4uivcmi026n6qdnnr48uufd.apps.googleusercontent.com',
   API_URL:   'https://script.google.com/macros/s/AKfycbzAjHJ9dCA54T-S9XGVawR-VItftDt8OSifm4jlB_KwZx_skEL3d-1BkhKFYyVcVsysKA/exec'
 };
-const PAGE_VERSION = '3.4.0 (21 ธ.ค. 69)';
+const PAGE_VERSION = '3.5.0 (24 ธ.ค. 69)';
 const PEND_HIDE_KEY = 'kjst_att_pend_hide';
 const SCHOOL_DOMAIN = 'kjst.ac.th';
 const LAST_EMAIL_KEY = 'kjst_att_last_email';
@@ -501,6 +501,7 @@ const EN = {
   'ห้องที่คุณบันทึกได้: ': 'Your classes: ',
   'หากคุณเป็นครูที่ปรึกษาห้องนี้ กรุณาติดต่อกลุ่มบริหารงานวิชาการเพื่อเพิ่มสิทธิ์': 'If you are an advisor of this class, please contact the Academic Affairs office for access.',
   'ห้องนี้ยังไม่มีการบันทึกของวันที่เลือก': 'Nothing has been recorded for this class on this date.',
+  'วันนี้ {g} ไม่มีเรียน ไม่ต้องเช็กชื่อ — แสดงวันล่าสุดที่มาเรียน': '{g} has no classes or exams today, so no attendance is needed — showing the latest day they attended.',
   'วันนี้ไม่ใช่วันเรียน — แสดงวันเรียนล่าสุด': 'Today is not a school day — showing the latest school day.',
   'ยังไม่มีการบันทึกวันนี้ ระบบตั้งทุกคนเป็น <b>มา</b> ไว้ให้ แตะเปลี่ยนเฉพาะคนที่ไม่มา แล้วกด <b>บันทึก</b>':
     'Not recorded yet. Everyone is set to <b>Present</b> — change only the students who are not, then tap <b>Save</b>.',
@@ -800,14 +801,23 @@ function renderClassOptions(sel){
 }
 
 /** ตัวเลือกวันที่ — วันที่ค้างของห้องที่เลือกมี ⚠ นำหน้า */
+/** วันที่ระดับชั้นของห้องนี้ไม่ต้องมา (ช่วงสอบ) และวันเรียนที่เหลือของห้อง */
+const offOf = cls => (S.init.offDays || {})[String(cls).split('/')[0]] || [];
+const datesOf = cls => { const off = offOf(cls); return S.init.dates.filter(k => !off.includes(k)); };
+
 function renderDates(keep){
-  const sel = keep || $('date').value || S.init.dates[0];
+  const cls = $('cls').value, ds = datesOf(cls);
+  let sel = keep || $('date').value || ds[0];
+  // ห้องก่อนหน้าไม่มีวันที่เลือกไว้ จึงถูกเลื่อนไปวันอื่น → กลับมาวันเดิมเมื่อเปลี่ยนไปห้องที่มี
+  if (cls !== S.cls && S.fell && ds.includes(S.fell)) sel = S.fell;
+  if (ds.includes(sel)){ if (sel === S.fell) S.fell = null; }
+  else { S.fell = sel; sel = ds[0] || ''; }
   const p = PEND.of($('cls').value);
   const bad = {}; if (p) p.days.forEach(d => bad[d.key] = d.st);
-  $('date').innerHTML = S.init.dates.map(k =>
+  $('date').innerHTML = ds.map(k =>
     '<option value="' + k + '">' + (bad[k] ? '⚠ ' : '') + esc(thaiDate(k)) +
     (bad[k] === 'partial' ? T(' · ไม่ครบ') : '') + '</option>').join('');
-  $('date').value = S.init.dates.includes(sel) ? sel : S.init.dates[0];
+  $('date').value = sel;
 }
 
 async function load(){
@@ -837,6 +847,9 @@ async function load(){
 
 function renderBanner(recorded){
   const I = S.init; let h = '';
+  const newest = S.date === datesOf(S.cls)[0];
+  if (newest && I.isSchoolDay && offOf(S.cls).includes(I.today))
+    h += '<div class="banner warn">' + esc(T('วันนี้ {g} ไม่มีเรียน ไม่ต้องเช็กชื่อ — แสดงวันล่าสุดที่มาเรียน', { g: dCls(S.cls.split('/')[0]) })) + '</div>';
   if (!S.canEdit){
     h += '<div class="banner lock"><b>' + esc(T('🔒 ห้อง {c} — ดูได้อย่างเดียว', { c: dCls(S.cls) })) + '</b>' +
       T('บัญชีนี้ไม่มีสิทธิ์บันทึกการมาเรียนของห้องนี้ ตามสิทธิ์ที่กำหนดไว้ในไฟล์ E-Attendance ') +
@@ -847,7 +860,7 @@ function renderBanner(recorded){
     if (!recorded) h += '<div class="banner warn">' + T('ห้องนี้ยังไม่มีการบันทึกของวันที่เลือก') + '</div>';
     $('banner').innerHTML = h; return;
   }
-  if (S.date === I.dates[0] && !I.isSchoolDay)
+  if (newest && !I.isSchoolDay)
     h += '<div class="banner warn">' + T('วันนี้ไม่ใช่วันเรียน — แสดงวันเรียนล่าสุด') + '</div>';
   if (!recorded)
     h += '<div class="banner">' + T('ยังไม่มีการบันทึกวันนี้ ระบบตั้งทุกคนเป็น <b>มา</b> ไว้ให้ แตะเปลี่ยนเฉพาะคนที่ไม่มา แล้วกด <b>บันทึก</b>') + '</div>';
@@ -1090,7 +1103,7 @@ function guardChange(sel, prev){
   load();
 }
 $('cls').addEventListener('change', e => guardChange(e.target, S.cls));
-$('date').addEventListener('change', e => guardChange(e.target, S.date));
+$('date').addEventListener('change', e => { S.fell = null; guardChange(e.target, S.date); });
 window.addEventListener('beforeunload', e => {
   if (S.busy || (S.dirty && S.canEdit && !$('app').hidden)){ e.preventDefault(); e.returnValue = ''; }
 });
@@ -1369,6 +1382,7 @@ const PEND = {
     if (cls === S.cls && date === S.date) return;
     if (S.dirty && S.canEdit && !confirm(T('ยังไม่ได้บันทึกการเปลี่ยนแปลง ต้องการออกจากหน้านี้หรือไม่?'))) return;
     $('cls').value = cls;
+    S.fell = null;
     renderDates(date);
     load();
   },
@@ -1464,7 +1478,7 @@ const LOW = {
     $('lowBody').querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       LOW.close();
       const room = b.dataset.go;
-      if (room !== S.cls) PEND.jump(room, S.init.dates[0]);
+      if (room !== S.cls) PEND.jump(room, datesOf(room)[0]);
     });
     $('lowSheet').classList.add('show');
   },
